@@ -1,25 +1,37 @@
 'use strict'
-// 初期表示
-getKimetu('all');
-
 // 鬼滅ラジオボタンを変更した時のイベント
+createKimetuListView('all');
 const kimetuRadio = document.getElementById('js-radio');
 kimetuRadio.addEventListener('change', (event) => {
-    showLoading();
-    const kimetuRow = document.getElementById('js-kimetu-list');
-    // 鬼滅のデータ表示をリセット
-    kimetuRow.innerHTML = '';
-    getKimetu(event.target.value);
+    createKimetuListView(event.target.value);
 });
 
-async function getKimetu(category){
+function fetchKimetuList(category){
+    return fetch(`https://ihatov08.github.io/kimetsu_api/api/${category}.json`)
+        .then(response => {
+            if (!response.ok) {
+                return Promise.reject(new Error(`${response.status}: ${response.statusText}`));
+            } else {
+                return response.json();
+            }
+        });
+}
+
+async function createKimetuListView(category){
     try{
-        const response = await fetch(`https://ihatov08.github.io/kimetsu_api/api/${category}.json`)
-        if (!response.ok){
-            consle.log('ネットワークエラーが発生しました');
-        }
-        const kimetus = await response.json()
-        kimetus.forEach(kimetu => {
+        showLoading()
+        const kimetuList = await fetchKimetuList(category);
+        const kimetuView = createKimetuView(kimetuList)
+        displayView(kimetuView)
+        hideLoading()
+    } catch (error) {
+        console.error(`エラーが発生しました: ${error}`);
+    }
+}
+
+function createKimetuView(kimetuList){
+    let colKimetuList = '';
+    kimetuList.forEach(kimetu => {
             const colKimetu = `<div class="col mb-5">
                     <div class="col card">
                         <img src="https://ihatov08.github.io/${kimetu.image}"
@@ -30,15 +42,14 @@ async function getKimetu(category){
                         </div>
                     </div>
                 </div>`
-            
-            const kimetuRow = document.getElementById('js-kimetu-list') 
-            kimetuRow.innerHTML = kimetuRow.innerHTML + colKimetu;
+            colKimetuList += colKimetu;
         });
-    }catch(error){
-        console.error('エラーが発生しました:', error)
-    }finally{
-        hideLoading();
-    }
+    return colKimetuList;
+}
+
+function displayView(view){
+    const kimetuRow = document.getElementById('js-kimetu-list') 
+    kimetuRow.innerHTML = view;
 }
 
 //ローディング表示
